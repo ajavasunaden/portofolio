@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinema XXI - Pilih Kursi</title>
+    <!-- Memuat Tailwind CSS untuk styling responsif dan modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Google Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top center, #0e2226 0%, #050a0c 70%, #030607 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+
+        /* Bentuk trapesium terbalik untuk Area Layar sesuai gambar */
+        .screen-trapezoid {
+            clip-path: polygon(0% 0%, 100% 0%, 97% 100%, 3% 100%);
+            box-shadow: 0 15px 40px rgba(255, 255, 255, 0.25);
+        }
+
+        /* Efek cahaya (glow) di bawah layar */
+        .screen-glow {
+            background: radial-gradient(ellipse at top, rgba(200, 240, 245, 0.22) 0%, rgba(200, 240, 245, 0) 75%);
+        }
+
+        /* Custom scrollbar untuk layar kecil agar layout kursi tetap presisi tanpa berantakan */
+        .seat-scroll-container::-webkit-scrollbar {
+            height: 6px;
+        }
+        .seat-scroll-container::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+        .seat-scroll-container::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+        .seat-scroll-container::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        /* Gaya Dasar Kursi */
+        .seat {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+        }
+
+        /* Status 1: Tersedia (Hijau/Teal kontras agar pengunjung tahu kursi mana yang bisa dipilih) */
+        .seat-available {
+            background-color: #0d9488;
+            color: #ffffff;
+            border: 1px solid #2dd4bf;
+            box-shadow: 0 0 8px rgba(45, 212, 191, 0.25);
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .seat-available:hover {
+            background-color: #14b8a6;
+            color: #ffffff;
+            transform: translateY(-2px);
+            border-color: #5eead4;
+            box-shadow: 0 4px 12px rgba(45, 212, 191, 0.45);
+        }
+
+        /* Status Terkunci: Tampilan sama persis seperti kursi belum dipilih, namun tidak dapat diklik */
+        .seat-locked-default {
+            background-color: #263135;
+            color: #8b9fa5;
+            border: 1px solid #334146;
+            cursor: default;
+        }
+
+        .seat-locked-row-e {
+            background-color: #6b7275;
+            color: #161a1b;
+            border: 1px solid #868e91;
+            cursor: default;
+        }
+
+        /* Status Ter-booking oleh Peserta Lain: Berwarna oranye bata */
+        .seat-booked {
+            background-color: #9a3412;
+            color: #fed7aa;
+            border: 1px solid #c2410c;
+            cursor: not-allowed;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        /* Status 3: Dipilih oleh Pengguna (Berubah warna menjadi Emas/Kuning Terang & bertuliskan MFC) */
+        .seat-selected {
+            background-color: #eab308; /* Warna emas cerah khas XXI saat dipilih */
+            color: #090d0e;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            border: 1px solid #fde047;
+            box-shadow: 0 0 12px rgba(234, 179, 8, 0.55);
+            transform: scale(1.06);
+            cursor: pointer;
+        }
+        .seat-selected:hover {
+            background-color: #facc15;
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between">
+
+    <!-- Header Informasi Film -->
+    <header class="w-full border-b border-slate-800/80 bg-slate-950/60 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center overflow-hidden shrink-0">
+                    <img 
+                        src="logomfc.png" 
+                        alt="Logo MFC" 
+                        onerror="this.onerror=null; this.src='https://placehold.co/80x80/1e293b/fbbf24?text=MFC';"
+                        class="w-full h-full object-contain p-1"
+                    >
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-white tracking-tight">STUDIO 2 - EMPIRE XXI</h1>
+                    <p class="text-xs text-slate-400">Rab, 16 Des 2026 • 17:50 WIB • Pemilihan Kursi</p>
+                </div>
+            </div>
+
+            <!-- Tombol Halaman Khusus Peserta & Ikon Gembok Penyelenggara -->
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="openParticipantsModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-amber-400 border border-slate-700/80 flex items-center gap-2 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span>Daftar Peserta</span>
+                </button>
+
+                <!-- Tombol Penyelenggara dengan Logo Gembok Saja -->
+                <button type="button" onclick="openOrganizerModal()" title="Akses Penyelenggara" aria-label="Akses Penyelenggara" class="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 hover:text-amber-300 border border-slate-700/80 flex items-center justify-center transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama: Area Layar, Legenda, dan Denah Kursi -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-6 sm:py-8 flex flex-col items-center">
+        <!-- Banner Pemberitahuan Jika Web Sedang Ditutup oleh Penyelenggara -->
+        <div id="web-closed-banner" class="hidden w-full max-w-3xl mb-6 p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-center shadow-lg">
+            <div class="flex items-center justify-center gap-2 text-rose-300 font-bold text-sm sm:text-base mb-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                <span>Pemilihan Kursi Sedang Ditutup</span>
+            </div>
+            <p class="text-xs text-rose-200/80">Penyelenggara acara sedang menutup akses pemilihan kursi untuk sementara waktu.</p>
+        </div>
+
+        <!-- Area Layar -->
+        <div class="w-full max-w-3xl mb-10 sm:mb-12 relative flex flex-col items-center">
+            <div class="w-full h-7 sm:h-9 bg-gradient-to-b from-white to-slate-200 screen-trapezoid flex flex-col items-center justify-center text-slate-700">
+                <span class="text-[10px] sm:text-xs font-semibold tracking-[0.25em] uppercase text-slate-600">Area Layar</span>
+                <span class="text-[8px] sm:text-[9px] font-bold tracking-widest text-slate-800 -mt-0.5">CINEMA XXI</span>
+            </div>
+            <div class="w-full h-12 screen-glow -mt-1 pointer-events-none"></div>
+        </div>
+
+        <!-- Legenda Status Kursi -->
+        <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-6 mb-8 text-xs text-slate-300 bg-slate-900/60 border border-slate-800/80 px-4 py-2.5 rounded-xl">
+            <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded bg-[#0d9488] border border-[#2dd4bf] inline-block"></span>
+                <span>Tersedia (Bisa Dipilih)</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded bg-[#eab308] border border-[#fde047] inline-block"></span>
+                <span>Dipilih (MFC)</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded bg-[#9a3412] border border-[#c2410c] inline-block"></span>
+                <span>Sudah Dibooking</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded bg-[#263135] border border-[#334146] inline-block"></span>
+                <span>Tidak Tersedia</span>
+            </div>
+        </div>
+
+        <!-- Denah Kursi (Scrollable secara horizontal pada layar HP kecil agar presisi) -->
+        <div class="w-full overflow-x-auto seat-scroll-container pb-4">
+            <div id="seat-map" class="min-w-max mx-auto flex flex-col gap-1.5 sm:gap-2 px-2">
+                <!-- Baris & Kursi di-render otomatis melalui JavaScript -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer Ringkasan Pemesanan -->
+    <footer class="w-full border-t border-slate-800 bg-slate-950/95 backdrop-blur-lg sticky bottom-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <!-- Info Kursi yang Dipilih -->
+            <div>
+                <p class="text-xs text-slate-400">Kursi Dipilih (<span id="selected-count" class="text-white font-semibold">0</span>)</p>
+                <p id="selected-seats-text" class="text-sm sm:text-base font-bold text-slate-500">
+                    Belum ada kursi dipilih
+                </p>
+            </div>
+
+            <!-- Tombol Aksi -->
+            <div class="flex items-center gap-3 w-full sm:w-auto">
+                <button id="btn-reset" onclick="resetSelection()" class="hidden px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                    Reset
+                </button>
+                <button id="btn-checkout" onclick="openBookingModal()" disabled class="w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition shadow-lg shadow-amber-500/10">
+                    Lanjut Konfirmasi
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Pop-up Modal: Form Nama Peserta, Pesan Peringatan, dan Centang Setuju -->
+    <div id="booking-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+            <!-- Header Modal -->
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-white">Konfirmasi Pemilihan Kursi</h3>
+                    <p class="text-xs text-slate-400">Lengkapi data peserta di bawah ini</p>
+                </div>
+                <button type="button" onclick="closeBookingModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition" title="Tutup">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Ringkasan Kursi Terpilih -->
+            <div class="bg-slate-950 rounded-xl p-3.5 border border-slate-800 mb-4 flex items-center justify-between text-sm">
+                <span class="text-slate-400">Kursi Terpilih (<span id="modal-count" class="text-white font-semibold">0</span>):</span>
+                <span id="modal-seats" class="font-bold text-amber-400 text-right"></span>
+            </div>
+
+            <!-- Form dalam Pop-up: 1. Form Nama Peserta, 2. Pesan Peringatan, 3. Centang Setuju -->
+            <div class="space-y-4 mb-6">
+                <!-- 1. Form Nama Peserta -->
+                <div>
+                    <label for="visitor-name" class="block text-xs font-semibold text-slate-200 mb-1.5">
+                        Nama Peserta <span class="text-rose-400">*</span>
+                    </label>
+                    <input 
+                        type="text" 
+                        id="visitor-name" 
+                        placeholder="Masukkan nama lengkap peserta..." 
+                        oninput="validateModalForm()"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition"
+                    >
+                </div>
+
+                <!-- 2. Pesan Peringatan -->
+                <div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-start gap-2.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-rose-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <div class="text-xs text-rose-200 leading-relaxed">
+                        <p class="font-bold text-rose-300 mb-0.5">Perhatian!</p>
+                        <p>Kursi yang sudah dipilih tidak bisa ditukar atau dikembalikan!</p>
+                    </div>
+                </div>
+
+                <!-- 3. Centang Setuju -->
+                <label for="agree-checkbox" class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer select-none hover:border-slate-700 transition">
+                    <input 
+                        type="checkbox" 
+                        id="agree-checkbox" 
+                        onchange="validateModalForm()"
+                        class="w-4 h-4 rounded accent-amber-500 cursor-pointer shrink-0"
+                    >
+                    <span class="text-xs sm:text-sm font-medium text-slate-200">
+                        Saya setuju dengan ketentuan di atas
+                    </span>
+                </label>
+            </div>
+
+            <!-- Tombol Aksi Modal -->
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="closeBookingModal()" class="w-1/3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm transition">
+                    Batal
+                </button>
+                <button id="btn-submit-modal" type="button" onclick="submitBooking()" disabled class="w-2/3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-slate-950 font-bold text-sm transition">
+                    Konfirmasi & Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pop-up Modal Sukses -->
+    <div id="success-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4 mx-auto">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+            </div>
+            <h3 class="text-lg font-bold text-white mb-1">Kursi Berhasil Disimpan!</h3>
+            <p class="text-xs text-slate-400 mb-5">Data peserta dan kursi telah terkunci secara permanen.</p>
+            
+            <div class="bg-slate-950 rounded-xl p-4 border border-slate-800 space-y-2.5 mb-6 text-sm text-left">
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400 shrink-0">Nama Peserta:</span>
+                    <span id="success-name" class="font-bold text-white text-right break-words"></span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400 shrink-0">Nomor Kursi:</span>
+                    <span id="success-seats" class="font-bold text-amber-400 text-right"></span>
+                </div>
+            </div>
+
+            <button type="button" onclick="closeSuccessModal()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">
+                Selesai
+            </button>
+        </div>
+    </div>
+
+    <!-- Pop-up Modal Khusus Penyelenggara Acara (Login PIN & Daftar Booking) -->
+    <div id="organizer-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] flex flex-col">
+            <!-- Header Modal Penyelenggara -->
+            <div class="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-white">Panel Penyelenggara Acara</h3>
+                        <p class="text-xs text-slate-400">Pantau status kursi & nama pemilik booking</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeOrganizerModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Bagian 1: Form Autentikasi PIN Penyelenggara -->
+            <div id="organizer-login-view" class="py-6 space-y-4">
+                <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200">
+                    Area terbatas. Masukkan <strong>PIN Penyelenggara</strong> untuk melihat data peserta yang telah memesan kursi.
+                </div>
+                <div>
+                    <label for="organizer-pin-input" class="block text-xs font-semibold text-slate-300 mb-1.5">PIN Akses Penyelenggara</label>
+                    <input 
+                        type="password" 
+                        id="organizer-pin-input" 
+                        placeholder="Masukkan PIN..." 
+                        onkeydown="if(event.key === 'Enter') verifyOrganizerPin()"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition"
+                    >
+                    <p id="organizer-pin-error" class="text-xs text-rose-400 mt-1.5 hidden">PIN salah! Silakan coba lagi.</p>
+                </div>
+                <button type="button" onclick="verifyOrganizerPin()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">
+                    Buka Halaman Penyelenggara
+                </button>
+            </div>
+
+            <!-- Bagian 2: Dashboard Data Booking (Hanya tampil setelah PIN benar) -->
+            <div id="organizer-dashboard-view" class="hidden flex-1 overflow-y-auto pt-4 space-y-4">
+                <!-- Kontrol Buka / Tutup Web Pemilihan Kursi -->
+                <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs sm:text-sm font-bold text-white">Status Akses Pemilihan Kursi</span>
+                            <span id="organizer-web-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">DIBUKA</span>
+                        </div>
+                        <p id="organizer-web-status-desc" class="text-[11px] text-slate-400 mt-0.5">Semua pengunjung saat ini dapat memilih kursi yang tersedia.</p>
+                    </div>
+                    <button id="btn-toggle-web-status" type="button" onclick="toggleWebStatus()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition shrink-0">
+                        Tutup Web
+                    </button>
+                </div>
+
+                <!-- Statistik Ringkas -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
+                        <p class="text-[11px] text-slate-400">Total Kuota</p>
+                        <p id="stat-total-quota" class="text-lg font-bold text-white">19</p>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
+                        <p class="text-[11px] text-slate-400">Sudah Dibooking</p>
+                        <p id="stat-booked-count" class="text-lg font-bold text-amber-400">0</p>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
+                        <p class="text-[11px] text-slate-400">Sisa Tersedia</p>
+                        <p id="stat-available-count" class="text-lg font-bold text-teal-400">19</p>
+                    </div>
+                </div>
+
+                <!-- Tabel Daftar Kursi & Nama Pemilik -->
+                <div class="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden">
+                    <div class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-200">Daftar Peserta & Kursi Terbooking</span>
+                        <span class="text-[11px] text-slate-400">Cancel per Nama Peserta</span>
+                    </div>
+                    <div class="overflow-x-auto max-h-64 overflow-y-auto">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-400 bg-slate-900/40">
+                                    <th class="py-2.5 px-4 font-semibold">Nama Peserta</th>
+                                    <th class="py-2.5 px-4 font-semibold">Kursi Dibooking</th>
+                                    <th class="py-2.5 px-4 font-semibold text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="organizer-booking-list" class="divide-y divide-slate-800/70">
+                                <!-- Diisi secara dinamis dari database -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Box Konfirmasi Pembatalan Pesanan Peserta (Menggantikan alert/confirm) -->
+                <div id="cancel-confirm-box" class="hidden p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="text-xs text-rose-200">
+                        <p class="font-bold text-rose-300">Batalkan seluruh kursi milik <span id="cancel-target-name" class="underline text-white"></span>?</p>
+                        <p class="text-[11px] text-rose-200/80 mt-0.5">Kursi (<span id="cancel-target-seats" class="font-semibold"></span>) akan kembali tersedia untuk dipilih peserta lain.</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="hideCancelConfirm()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">
+                            Batal
+                        </button>
+                        <button id="btn-confirm-cancel-owner" type="button" onclick="executeCancelByOwner()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white transition">
+                            Ya, Batalkan
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Footer Dashboard Penyelenggara -->
+                <div class="flex items-center justify-between pt-2">
+                    <button type="button" onclick="logoutOrganizer()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">
+                        Kunci Halaman
+                    </button>
+                    <button type="button" onclick="closeOrganizerModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">
+                        Tutup Panel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pop-up Modal Halaman Khusus Peserta (Daftar Pemilik Kursi & Rincian Kursi) -->
+    <div id="participants-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full p-6 shadow-2xl max-h-[88vh] flex flex-col">
+            <!-- Header Modal Peserta -->
+            <div class="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center text-teal-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-white">Daftar Peserta & Rincian Kursi</h3>
+                        <p class="text-xs text-slate-400">Daftar pemilik kursi terkonfirmasi • Studio 2 Empire XXI</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeParticipantsModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Kolom Pencarian Peserta -->
+            <div class="pt-4 pb-3 shrink-0">
+                <input 
+                    type="text" 
+                    id="participant-search-input" 
+                    placeholder="Cari nama peserta atau nomor kursi (misal: C5)..." 
+                    oninput="renderParticipantsList()"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-teal-400 transition"
+                >
+            </div>
+
+            <!-- Tabel Daftar Peserta & Kursi -->
+            <div class="flex-1 overflow-y-auto bg-slate-950 border border-slate-800 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead class="sticky top-0 bg-slate-900 border-b border-slate-800 text-slate-400">
+                        <tr>
+                            <th class="py-2.5 px-4 font-semibold w-12">No</th>
+                            <th class="py-2.5 px-4 font-semibold">Nama Pemilik Kursi</th>
+                            <th class="py-2.5 px-4 font-semibold text-right">Rincian Kursi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="participants-public-list" class="divide-y divide-slate-800/70">
+                        <!-- Diisi otomatis dari data booking -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Footer Modal Peserta -->
+            <div class="pt-4 flex items-center justify-between text-xs text-slate-400 shrink-0">
+                <span>Total Terisi: <strong id="participants-total-seats" class="text-amber-400">0</strong> Kursi</span>
+                <button type="button" onclick="closeParticipantsModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Konfigurasi Firebase dari environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+
+        // PIN Khusus Penyelenggara Acara (Bisa Anda ubah sesuai keinginan)
+        const ORGANIZER_PIN = "2026";
+        let isOrganizerUnlocked = false;
+        let pendingCancelOwnerData = null;
+
+        // Status Buka / Tutup Web Pemilihan Kursi (Default: true / Dibuka)
+        let isWebOpen = true;
+
+        // Daftar baris dari atas (dekat layar) ke bawah sesuai gambar
+        // Catatan: Huruf I dan O tidak digunakan di layout bioskop standar & gambar
+        const rows = ['Q', 'P', 'N', 'M', 'L', 'K', 'J', 'H', 'G', 'F', 'E', 'D', 'C', 'B', 'A'];
+
+        // Daftar kursi eksklusif kuota acara yang dapat dipilih
+        const initialQuotaSeats = new Set([
+            'C5', 'C6', 'C7', 'C8', 'C9', 'C15',
+            'D5', 'D6', 'D7', 'D8', 'D12', 'D13',
+            'F5', 'F6', 'F7', 'F15',
+            'G13', 'G14', 'G15'
+        ]);
+
+        // Menyimpan data booking dari server: { "C5": { seatId: "C5", ownerName: "Budi", bookedAt: "..." } }
+        let bookedSeatsMap = {};
+
+        // State untuk menyimpan kursi yang sedang dipilih sementara oleh pengunjung saat ini
+        let selectedSeats = new Set();
+
+        /**
+         * Inisialisasi koneksi & autentikasi ke database sebelum membaca/menulis kursi
+         */
+        async function initRealtimeStorage() {
+            if (!firebaseConfig) {
+                renderSeatMap();
+                updateSummary();
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                if (!currentUser) return;
+
+                // Mendengarkan perubahan status kursi secara real-time (Path Rule 1)
+                const bookingsCol = collection(db, 'artifacts', appId, 'public', 'data', 'cinema_bookings');
+                onSnapshot(
+                    bookingsCol,
+                    (snapshot) => {
+                        const latestBookings = {};
+                        snapshot.forEach((docSnap) => {
+                            const data = docSnap.data();
+                            if (data && data.seatId) {
+                                latestBookings[data.seatId] = data;
+                                // Jika kursi yang sedang diklik user ternyata baru saja dibooking orang lain, hapus dari pilihan sementara
+                                if (selectedSeats.has(data.seatId)) {
+                                    selectedSeats.delete(data.seatId);
+                                }
+                            }
+                        });
+                        bookedSeatsMap = latestBookings;
+                        renderSeatMap();
+                        updateSummary();
+                        if (isOrganizerUnlocked) {
+                            renderOrganizerTable();
+                        }
+                    },
+                    (error) => {
+                        console.error("Gagal menyinkronkan data kursi:", error);
+                    }
+                );
+
+                // Mendengarkan status Buka/Tutup web secara real-time dari pengaturan penyelenggara
+                const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'cinema_settings', 'web_status');
+                onSnapshot(
+                    settingsDocRef,
+                    (docSnap) => {
+                        if (docSnap.exists() && typeof docSnap.data().isOpen === 'boolean') {
+                            isWebOpen = docSnap.data().isOpen;
+                        } else {
+                            isWebOpen = true;
+                        }
+                        if (!isWebOpen) {
+                            selectedSeats.clear();
+                            closeBookingModal();
+                        }
+                        applyWebStatusUI();
+                        renderSeatMap();
+                        updateSummary();
+                    },
+                    (error) => {
+                        console.error("Gagal menyinkronkan status web:", error);
+                    }
+                );
+            } catch (err) {
+                console.error("Error inisialisasi penyimpanan:", err);
+                renderSeatMap();
+                updateSummary();
+            }
+        }
+
+        /**
+         * Memperbarui tampilan UI berdasarkan status web dibuka atau ditutup
+         */
+        function applyWebStatusUI() {
+            const closedBanner = document.getElementById('web-closed-banner');
+            const badge = document.getElementById('organizer-web-status-badge');
+            const desc = document.getElementById('organizer-web-status-desc');
+            const toggleBtn = document.getElementById('btn-toggle-web-status');
+
+            if (isWebOpen) {
+                if (closedBanner) closedBanner.classList.add('hidden');
+                if (badge) {
+                    badge.textContent = 'DIBUKA';
+                    badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+                }
+                if (desc) desc.textContent = 'Semua pengunjung saat ini dapat memilih kursi yang tersedia.';
+                if (toggleBtn) {
+                    toggleBtn.textContent = 'Tutup Web';
+                    toggleBtn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition shrink-0';
+                }
+            } else {
+                if (closedBanner) closedBanner.classList.remove('hidden');
+                if (badge) {
+                    badge.textContent = 'DITUTUP';
+                    badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30';
+                }
+                if (desc) desc.textContent = 'Pemilihan kursi ditutup. Pengunjung tidak dapat memilih kursi.';
+                if (toggleBtn) {
+                    toggleBtn.textContent = 'Buka Web';
+                    toggleBtn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition shrink-0';
+                }
+            }
+        }
+
+        /**
+         * Mengubah status Buka / Tutup web oleh penyelenggara
+         */
+        async function toggleWebStatus() {
+            const nextStatus = !isWebOpen;
+            const toggleBtn = document.getElementById('btn-toggle-web-status');
+            if (toggleBtn) toggleBtn.disabled = true;
+
+            try {
+                if (db && currentUser) {
+                    const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'cinema_settings', 'web_status');
+                    await setDoc(settingsDocRef, { isOpen: nextStatus });
+                } else {
+                    isWebOpen = nextStatus;
+                    if (!isWebOpen) {
+                        selectedSeats.clear();
+                        closeBookingModal();
+                    }
+                    applyWebStatusUI();
+                    renderSeatMap();
+                    updateSummary();
+                }
+            } catch (error) {
+                console.error("Gagal mengubah status buka/tutup web:", error);
+            } finally {
+                if (toggleBtn) toggleBtn.disabled = false;
+            }
+        }
+
+        /**
+         * Membuat elemen tombol untuk satu kursi berdasarkan baris dan nomor
+         */
+        function createSeatElement(row, num) {
+            const seatId = `${row}${num}`;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.seatId = seatId;
+
+            const isBooked = Boolean(bookedSeatsMap[seatId]);
+            const isSelected = selectedSeats.has(seatId);
+            const isQuotaSeat = initialQuotaSeats.has(seatId);
+
+            // Ukuran dan tipografi kursi seragam
+            btn.className = 'seat w-7 h-7 sm:w-8 sm:h-8 rounded-md text-[10px] sm:text-[11px] flex items-center justify-center ';
+
+            if (isBooked) {
+                // Sudah dibooking orang lain -> tidak bisa dipilih lagi, teks bertuliskan MFC
+                btn.className += 'seat-booked';
+                btn.textContent = 'MFC';
+                btn.disabled = true;
+                btn.title = `Kursi ${seatId} (Sudah Dibooking)`;
+            } else if (!isWebOpen) {
+                // Jika web ditutup oleh penyelenggara, semua kursi kuota tidak bisa diklik
+                if (isQuotaSeat) {
+                    btn.className += 'seat-available opacity-45 !cursor-not-allowed hover:!transform-none hover:!shadow-none';
+                    btn.textContent = seatId;
+                    btn.disabled = true;
+                    btn.title = `Kursi ${seatId} (Pemilihan kursi sedang ditutup)`;
+                } else {
+                    const isRowECenter = row === 'E' && num >= 5 && num <= 15;
+                    btn.className += isRowECenter ? 'seat-locked-row-e' : 'seat-locked-default';
+                    btn.textContent = seatId;
+                    btn.disabled = true;
+                    btn.title = `Kursi ${seatId} (Tidak tersedia)`;
+                }
+            } else if (isSelected) {
+                btn.className += 'seat-selected';
+                btn.textContent = 'MFC';
+                btn.title = `Kursi ${seatId} (Dipilih - Klik untuk batal)`;
+                btn.addEventListener('click', () => toggleSeat(seatId));
+            } else if (isQuotaSeat) {
+                btn.className += 'seat-available';
+                btn.textContent = seatId;
+                btn.title = `Kursi ${seatId} (Tersedia - Klik untuk memilih)`;
+                btn.addEventListener('click', () => toggleSeat(seatId));
+            } else {
+                // Kursi lain tetap berwarna abu-abu gelap/terang seperti awal dan tidak dapat diklik
+                // Khusus baris E, hanya blok tengah (E5-E15) yang berwarna abu-abu terang; E1-E4 dan E16-E19 sama seperti F19
+                const isRowECenter = row === 'E' && num >= 5 && num <= 15;
+                btn.className += isRowECenter ? 'seat-locked-row-e' : 'seat-locked-default';
+                btn.textContent = seatId;
+                btn.disabled = true;
+                btn.title = `Kursi ${seatId} (Tidak tersedia)`;
+            }
+
+            return btn;
+        }
+
+        /**
+         * Merender seluruh denah kursi sesuai layout pada gambar referensi
+         */
+        function renderSeatMap() {
+            const seatMapEl = document.getElementById('seat-map');
+            if (!seatMapEl) return;
+            seatMapEl.innerHTML = '';
+
+            rows.forEach(row => {
+                const rowContainer = document.createElement('div');
+                rowContainer.className = 'flex items-center justify-center gap-5 sm:gap-8';
+
+                // 1. BLOK KIRI:
+                const leftBlock = document.createElement('div');
+                leftBlock.className = 'flex items-center gap-1.5 sm:gap-2';
+                const hasExtraLeftSeats = ['D', 'C', 'B', 'A'].includes(row);
+
+                if (!hasExtraLeftSeats) {
+                    const spacer = document.createElement('div');
+                    spacer.className = 'w-[62px] sm:w-[72px] shrink-0';
+                    leftBlock.appendChild(spacer);
+                }
+
+                const leftStart = hasExtraLeftSeats ? 21 : 19;
+                for (let num = leftStart; num >= 16; num--) {
+                    leftBlock.appendChild(createSeatElement(row, num));
+                }
+
+                // 2. BLOK TENGAH:
+                const centerBlock = document.createElement('div');
+                centerBlock.className = 'flex items-center gap-1.5 sm:gap-2';
+                for (let num = 15; num >= 5; num--) {
+                    centerBlock.appendChild(createSeatElement(row, num));
+                }
+
+                // 3. BLOK KANAN:
+                const rightBlock = document.createElement('div');
+                rightBlock.className = 'flex items-center gap-1.5 sm:gap-2';
+                for (let num = 4; num >= 1; num--) {
+                    rightBlock.appendChild(createSeatElement(row, num));
+                }
+
+                rowContainer.appendChild(leftBlock);
+                rowContainer.appendChild(centerBlock);
+                rowContainer.appendChild(rightBlock);
+                seatMapEl.appendChild(rowContainer);
+            });
+        }
+
+        /**
+         * Menangani klik pada kursi yang tersedia untuk memilih atau membatalkan pilihan
+         */
+        function toggleSeat(seatId) {
+            if (!isWebOpen || !initialQuotaSeats.has(seatId) || bookedSeatsMap[seatId]) return;
+
+            if (selectedSeats.has(seatId)) {
+                selectedSeats.delete(seatId);
+            } else {
+                selectedSeats.add(seatId);
+            }
+
+            renderSeatMap();
+            updateSummary();
+        }
+
+        /**
+         * Memperbarui teks ringkasan kursi di footer bawah
+         */
+        function updateSummary() {
+            const countEl = document.getElementById('selected-count');
+            const seatsTextEl = document.getElementById('selected-seats-text');
+            const btnReset = document.getElementById('btn-reset');
+            const btnCheckout = document.getElementById('btn-checkout');
+
+            if (!isWebOpen) {
+                countEl.textContent = '0';
+                seatsTextEl.textContent = 'Pemilihan kursi ditutup oleh penyelenggara';
+                seatsTextEl.classList.remove('text-amber-400', 'text-slate-500');
+                seatsTextEl.classList.add('text-rose-400');
+                btnReset.classList.add('hidden');
+                btnCheckout.disabled = true;
+                btnCheckout.textContent = 'Web Ditutup';
+                return;
+            }
+
+            btnCheckout.textContent = 'Lanjut Konfirmasi';
+            seatsTextEl.classList.remove('text-rose-400');
+
+            const count = selectedSeats.size;
+            countEl.textContent = count;
+
+            if (count === 0) {
+                seatsTextEl.textContent = 'Belum ada kursi dipilih';
+                seatsTextEl.classList.remove('text-amber-400');
+                seatsTextEl.classList.add('text-slate-500');
+                btnReset.classList.add('hidden');
+                btnCheckout.disabled = true;
+            } else {
+                const sortedSeats = getSortedSelectedSeats();
+                seatsTextEl.textContent = sortedSeats.join(', ');
+                seatsTextEl.classList.remove('text-slate-500');
+                seatsTextEl.classList.add('text-amber-400');
+
+                btnReset.classList.remove('hidden');
+                btnCheckout.disabled = false;
+            }
+        }
+
+        /**
+         * Mengurutkan daftar ID kursi secara rapi (misal: C5, C6, D12)
+         */
+        function sortSeatIds(seatArray) {
+            return [...seatArray].sort((a, b) => {
+                const rowA = a.charAt(0);
+                const rowB = b.charAt(0);
+                if (rowA !== rowB) return rowA.localeCompare(rowB);
+                return parseInt(a.slice(1)) - parseInt(b.slice(1));
+            });
+        }
+
+        function getSortedSelectedSeats() {
+            return sortSeatIds(Array.from(selectedSeats));
+        }
+
+        /**
+         * Menghapus semua pilihan kursi sementara
+         */
+        function resetSelection() {
+            selectedSeats.clear();
+            renderSeatMap();
+            updateSummary();
+        }
+
+        /**
+         * Membuka pop-up form nama peserta, pesan peringatan, dan centang setuju
+         */
+        function openBookingModal() {
+            if (!isWebOpen || selectedSeats.size === 0) return;
+
+            const sortedSeats = getSortedSelectedSeats();
+            document.getElementById('modal-count').textContent = selectedSeats.size;
+            document.getElementById('modal-seats').textContent = sortedSeats.join(', ');
+
+            const nameInput = document.getElementById('visitor-name');
+            const agreeCheckbox = document.getElementById('agree-checkbox');
+            nameInput.value = '';
+            agreeCheckbox.checked = false;
+            validateModalForm();
+
+            const modal = document.getElementById('booking-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => nameInput.focus(), 50);
+        }
+
+        function closeBookingModal() {
+            const modal = document.getElementById('booking-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function validateModalForm() {
+            const btnSubmit = document.getElementById('btn-submit-modal');
+            const visitorName = document.getElementById('visitor-name').value.trim();
+            const isAgreed = document.getElementById('agree-checkbox').checked;
+
+            btnSubmit.disabled = !(visitorName.length > 0 && isAgreed);
+        }
+
+        /**
+         * Menyimpan konfirmasi ke database permanen sehingga orang lain tidak bisa memilihnya lagi
+         */
+        async function submitBooking() {
+            const visitorName = document.getElementById('visitor-name').value.trim();
+            const isAgreed = document.getElementById('agree-checkbox').checked;
+            if (!isWebOpen || selectedSeats.size === 0 || !visitorName || !isAgreed) return;
+
+            const btnSubmit = document.getElementById('btn-submit-modal');
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = 'Menyimpan...';
+
+            const sortedSeats = getSortedSelectedSeats();
+            const timestamp = new Date().toLocaleString('id-ID', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            try {
+                // Simpan setiap kursi ke Firestore dengan ID dokumen = seatId agar unik & tidak bentrok
+                if (db && currentUser) {
+                    const savePromises = sortedSeats.map(seatId => {
+                        const seatDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'cinema_bookings', seatId);
+                        return setDoc(seatDocRef, {
+                            seatId: seatId,
+                            ownerName: visitorName,
+                            bookedAt: timestamp,
+                            bookedByUid: currentUser.uid
+                        });
+                    });
+                    await Promise.all(savePromises);
+                } else {
+                    // Fallback jika offline
+                    sortedSeats.forEach(seatId => {
+                        bookedSeatsMap[seatId] = {
+                            seatId: seatId,
+                            ownerName: visitorName,
+                            bookedAt: timestamp
+                        };
+                    });
+                }
+
+                selectedSeats.clear();
+                closeBookingModal();
+                renderSeatMap();
+                updateSummary();
+
+                // Tampilkan pop-up sukses
+                document.getElementById('success-name').textContent = visitorName;
+                document.getElementById('success-seats').textContent = sortedSeats.join(', ');
+
+                const successModal = document.getElementById('success-modal');
+                successModal.classList.remove('hidden');
+                successModal.classList.add('flex');
+            } catch (error) {
+                console.error("Gagal menyimpan booking kursi:", error);
+            } finally {
+                btnSubmit.textContent = 'Konfirmasi & Simpan';
+                validateModalForm();
+            }
+        }
+
+        function closeSuccessModal() {
+            const successModal = document.getElementById('success-modal');
+            successModal.classList.add('hidden');
+            successModal.classList.remove('flex');
+        }
+
+        /* =========================================================================
+           FUNGSI KHUSUS HALAMAN PENYELENGGARA ACARA
+           ========================================================================= */
+
+        function openOrganizerModal() {
+            const modal = document.getElementById('organizer-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            if (isOrganizerUnlocked) {
+                showOrganizerDashboard();
+            } else {
+                document.getElementById('organizer-login-view').classList.remove('hidden');
+                document.getElementById('organizer-dashboard-view').classList.add('hidden');
+                document.getElementById('organizer-pin-error').classList.add('hidden');
+                const pinInput = document.getElementById('organizer-pin-input');
+                pinInput.value = '';
+                setTimeout(() => pinInput.focus(), 50);
+            }
+        }
+
+        function closeOrganizerModal() {
+            const modal = document.getElementById('organizer-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function verifyOrganizerPin() {
+            const pinInput = document.getElementById('organizer-pin-input').value.trim();
+            const errorText = document.getElementById('organizer-pin-error');
+
+            if (pinInput === ORGANIZER_PIN) {
+                isOrganizerUnlocked = true;
+                errorText.classList.add('hidden');
+                showOrganizerDashboard();
+            } else {
+                errorText.classList.remove('hidden');
+            }
+        }
+
+        function logoutOrganizer() {
+            isOrganizerUnlocked = false;
+            hideCancelConfirm();
+            document.getElementById('organizer-dashboard-view').classList.add('hidden');
+            document.getElementById('organizer-login-view').classList.remove('hidden');
+            document.getElementById('organizer-pin-input').value = '';
+        }
+
+        function showOrganizerDashboard() {
+            hideCancelConfirm();
+            applyWebStatusUI();
+            document.getElementById('organizer-login-view').classList.add('hidden');
+            document.getElementById('organizer-dashboard-view').classList.remove('hidden');
+            renderOrganizerTable();
+        }
+
+        function renderOrganizerTable() {
+            const bookedIds = sortSeatIds(Object.keys(bookedSeatsMap));
+            const totalQuota = initialQuotaSeats.size;
+            const bookedCount = bookedIds.length;
+            const availableCount = Math.max(0, totalQuota - bookedCount);
+
+            document.getElementById('stat-total-quota').textContent = totalQuota;
+            document.getElementById('stat-booked-count').textContent = bookedCount;
+            document.getElementById('stat-available-count').textContent = availableCount;
+
+            const tbody = document.getElementById('organizer-booking-list');
+            tbody.innerHTML = '';
+
+            if (bookedIds.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="py-8 px-4 text-center text-slate-500">
+                            Belum ada kursi yang dibooking oleh peserta.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Kelompokkan kursi berdasarkan nama pemiliknya (case-insensitive grouping)
+            const groupedByOwner = {};
+            bookedIds.forEach(seatId => {
+                const info = bookedSeatsMap[seatId];
+                const rawName = (info.ownerName || 'Tanpa Nama').trim();
+                const groupKey = rawName.toLowerCase();
+
+                if (!groupedByOwner[groupKey]) {
+                    groupedByOwner[groupKey] = {
+                        ownerName: rawName,
+                        seats: [],
+                        bookedAt: info.bookedAt || '-'
+                    };
+                }
+                groupedByOwner[groupKey].seats.push(seatId);
+            });
+
+            Object.values(groupedByOwner).forEach(group => {
+                const sortedOwnerSeats = sortSeatIds(group.seats);
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-900/60 transition';
+
+                const tdName = document.createElement('td');
+                tdName.className = 'py-3 px-4 align-top';
+                tdName.innerHTML = `
+                    <div class="font-bold text-white">${escapeHtml(group.ownerName)}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(group.bookedAt)}</div>
+                `;
+
+                const tdSeats = document.createElement('td');
+                tdSeats.className = 'py-3 px-4 align-top';
+                tdSeats.innerHTML = `
+                    <div class="flex flex-wrap gap-1">
+                        ${sortedOwnerSeats.map(s => `<span class="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-400 font-bold text-[11px]">${s}</span>`).join('')}
+                    </div>
+                    <div class="text-[10px] text-slate-400 mt-1">Total: ${sortedOwnerSeats.length} kursi</div>
+                `;
+
+                const tdAction = document.createElement('td');
+                tdAction.className = 'py-3 px-4 text-right align-middle';
+                const cancelBtn = document.createElement('button');
+                cancelBtn.type = 'button';
+                cancelBtn.className = 'px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/30 text-xs font-semibold transition';
+                cancelBtn.textContent = 'Cancel Semua';
+                cancelBtn.addEventListener('click', () => promptCancelByOwner(group.ownerName, sortedOwnerSeats));
+                tdAction.appendChild(cancelBtn);
+
+                tr.appendChild(tdName);
+                tr.appendChild(tdSeats);
+                tr.appendChild(tdAction);
+                tbody.appendChild(tr);
+            });
+        }
+
+        function promptCancelByOwner(ownerName, seats) {
+            pendingCancelOwnerData = { ownerName, seats };
+            document.getElementById('cancel-target-name').textContent = ownerName;
+            document.getElementById('cancel-target-seats').textContent = seats.join(', ');
+            const box = document.getElementById('cancel-confirm-box');
+            box.classList.remove('hidden');
+        }
+
+        function hideCancelConfirm() {
+            pendingCancelOwnerData = null;
+            const box = document.getElementById('cancel-confirm-box');
+            if (box) box.classList.add('hidden');
+        }
+
+        async function executeCancelByOwner() {
+            if (!pendingCancelOwnerData) return;
+
+            const btnConfirm = document.getElementById('btn-confirm-cancel-owner');
+            btnConfirm.disabled = true;
+            btnConfirm.textContent = 'Membatalkan...';
+
+            const seatsToCancel = pendingCancelOwnerData.seats;
+
+            try {
+                if (db && currentUser) {
+                    const deletePromises = seatsToCancel.map(seatId => {
+                        const seatDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'cinema_bookings', seatId);
+                        return deleteDoc(seatDocRef);
+                    });
+                    await Promise.all(deletePromises);
+                } else {
+                    seatsToCancel.forEach(seatId => {
+                        delete bookedSeatsMap[seatId];
+                    });
+                    renderSeatMap();
+                    updateSummary();
+                    renderOrganizerTable();
+                }
+                hideCancelConfirm();
+            } catch (error) {
+                console.error("Gagal membatalkan kursi peserta:", error);
+            } finally {
+                btnConfirm.disabled = false;
+                btnConfirm.textContent = 'Ya, Batalkan';
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        /* =========================================================================
+           FUNGSI HALAMAN KHUSUS PESERTA (DAFTAR PEMILIK KURSI & RINCIAN KURSI)
+           ========================================================================= */
+
+        function openParticipantsModal() {
+            const modal = document.getElementById('participants-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            const searchInput = document.getElementById('participant-search-input');
+            if (searchInput) searchInput.value = '';
+            renderParticipantsList();
+        }
+
+        function closeParticipantsModal() {
+            const modal = document.getElementById('participants-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderParticipantsList() {
+            const tbody = document.getElementById('participants-public-list');
+            const totalSeatsEl = document.getElementById('participants-total-seats');
+            const searchInput = document.getElementById('participant-search-input');
+            const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
+
+            const bookedIds = sortSeatIds(Object.keys(bookedSeatsMap));
+            if (totalSeatsEl) totalSeatsEl.textContent = bookedIds.length;
+
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            if (bookedIds.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="py-8 px-4 text-center text-slate-500">
+                            Belum ada peserta yang memilih kursi.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Kelompokkan kursi per nama peserta
+            const groupedByOwner = {};
+            bookedIds.forEach(seatId => {
+                const info = bookedSeatsMap[seatId];
+                const rawName = (info.ownerName || 'Tanpa Nama').trim();
+                const groupKey = rawName.toLowerCase();
+
+                if (!groupedByOwner[groupKey]) {
+                    groupedByOwner[groupKey] = {
+                        ownerName: rawName,
+                        seats: []
+                    };
+                }
+                groupedByOwner[groupKey].seats.push(seatId);
+            });
+
+            const filteredList = Object.values(groupedByOwner).filter(group => {
+                if (!keyword) return true;
+                const matchName = group.ownerName.toLowerCase().includes(keyword);
+                const matchSeat = group.seats.some(s => s.toLowerCase().includes(keyword));
+                return matchName || matchSeat;
+            });
+
+            if (filteredList.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="py-8 px-4 text-center text-slate-500">
+                            Tidak ditemukan peserta atau kursi dengan kata kunci "${escapeHtml(keyword)}".
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            filteredList.forEach((group, idx) => {
+                const sortedOwnerSeats = sortSeatIds(group.seats);
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-900/60 transition';
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-slate-400 font-medium align-top">${idx + 1}</td>
+                    <td class="py-3 px-4 align-top">
+                        <div class="font-bold text-white">${escapeHtml(group.ownerName)}</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">${sortedOwnerSeats.length} Kursi</div>
+                    </td>
+                    <td class="py-3 px-4 align-top text-right">
+                        <div class="flex flex-wrap justify-end gap-1.5">
+                            ${sortedOwnerSeats.map(s => `<span class="px-2 py-0.5 rounded bg-teal-500/15 border border-teal-500/35 text-teal-300 font-bold text-[11px]">${s}</span>`).join('')}
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Ekspos fungsi ke window agar dapat dipanggil dari atribut onclick HTML
+        window.resetSelection = resetSelection;
+        window.openBookingModal = openBookingModal;
+        window.closeBookingModal = closeBookingModal;
+        window.validateModalForm = validateModalForm;
+        window.submitBooking = submitBooking;
+        window.closeSuccessModal = closeSuccessModal;
+        window.openOrganizerModal = openOrganizerModal;
+        window.closeOrganizerModal = closeOrganizerModal;
+        window.verifyOrganizerPin = verifyOrganizerPin;
+        window.logoutOrganizer = logoutOrganizer;
+        window.hideCancelConfirm = hideCancelConfirm;
+        window.executeCancelByOwner = executeCancelByOwner;
+        window.toggleWebStatus = toggleWebStatus;
+        window.openParticipantsModal = openParticipantsModal;
+        window.closeParticipantsModal = closeParticipantsModal;
+        window.renderParticipantsList = renderParticipantsList;
+
+        // Inisialisasi awal saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            renderSeatMap();
+            updateSummary();
+            initRealtimeStorage();
+        });
+    </script>
+</body>
+</html>
