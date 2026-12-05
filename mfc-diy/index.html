@@ -83,12 +83,18 @@ tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],display:
   <section id="view-organizer" class="hidden py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
     <div class="mb-8 border-b border-slate-100 pb-6">
       <h2 class="font-display text-2xl sm:text-3xl font-bold">Panel Penyelenggara</h2>
-      <p class="text-slate-500 text-sm mt-1">Upload film baru dan tautkan halaman pemilihan kursinya.</p>
+      <p class="text-slate-500 text-sm mt-1">Upload film baru, edit informasi film, dan tandai film yang sudah SOLD OUT.</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      <div class="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 shadow-sm">
-        <h3 class="font-display font-bold text-lg mb-5 flex items-center gap-2"><i data-lucide="clapperboard" class="w-5 h-5 text-blue-600"></i><span>Tambah film</span></h3>
+      <div id="form-card" class="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 shadow-sm">
+        <h3 class="font-display font-bold text-lg mb-5 flex items-center gap-2"><i data-lucide="clapperboard" class="w-5 h-5 text-blue-600"></i><span id="form-title-text">Tambah film</span></h3>
+
+        <div id="edit-banner" class="hidden mb-5 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center justify-between gap-3">
+          <span>Mode edit: ubah informasi film lalu klik <strong>Simpan perubahan</strong>.</span>
+          <button type="button" onclick="cancelEdit()" class="shrink-0 font-semibold underline hover:text-amber-900">Batal edit</button>
+        </div>
+
         <form id="add-form" onsubmit="submitMovie(event)" class="space-y-5">
           <div>
             <label class="block text-sm font-medium text-slate-700 mb-1.5">Judul film <span class="text-red-500">*</span></label>
@@ -131,7 +137,7 @@ tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],display:
             <textarea id="f-desc" rows="2" placeholder="Dresscode, merchandise, atau sinopsis singkat" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"></textarea>
           </div>
           <button id="submit-btn" type="submit" class="w-full py-3 bg-slate-900 hover:bg-blue-600 text-white font-medium text-sm rounded-xl transition-colors flex items-center justify-center gap-2">
-            <i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Publikasikan film</span>
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i><span id="submit-label">Publikasikan film</span>
           </button>
         </form>
       </div>
@@ -141,7 +147,7 @@ tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],display:
           <h3 class="font-display font-bold text-base">Film terdaftar</h3>
           <span id="badge" class="px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700 text-xs font-semibold">0 film</span>
         </div>
-        <div id="org-list" class="space-y-3 max-h-[540px] overflow-y-auto pr-1"></div>
+        <div id="org-list" class="space-y-3 max-h-[640px] overflow-y-auto pr-1"></div>
       </div>
     </div>
   </section>
@@ -167,7 +173,12 @@ tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],display:
 <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm items-center justify-center p-4">
   <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-xl border border-slate-100 max-h-[92vh] overflow-y-auto">
     <div class="flex flex-col sm:flex-row">
-      <div class="w-full sm:w-44 aspect-[2/3] bg-slate-100 shrink-0"><img id="m-poster" src="" alt="" class="w-full h-full object-cover"></div>
+      <div class="relative w-full sm:w-44 aspect-[2/3] bg-slate-100 shrink-0">
+        <img id="m-poster" src="" alt="" class="w-full h-full object-cover">
+        <div id="m-soldout-overlay" class="hidden absolute inset-0 items-center justify-center bg-black/40">
+          <span class="px-3 py-1.5 rounded-lg bg-black/80 text-white text-xs font-extrabold tracking-widest border border-white/30">SOLD OUT</span>
+        </div>
+      </div>
       <div class="p-6 flex flex-col justify-between flex-grow">
         <div>
           <div class="flex justify-end -mt-2 -mr-2 mb-1"><button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button></div>
@@ -175,7 +186,6 @@ tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],display:
           <div class="space-y-2 text-xs text-slate-600 mb-4">
             <div class="flex items-center gap-2"><i data-lucide="calendar" class="w-4 h-4 text-slate-400 shrink-0"></i><span id="m-date"></span></div>
             <div class="flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4 text-slate-400 shrink-0"></i><span id="m-loc"></span></div>
-            
           </div>
           <p id="m-desc" class="text-xs text-slate-500 leading-relaxed mb-5"></p>
         </div>
@@ -205,8 +215,10 @@ const firebaseConfig = {
 };
 const ORGANIZER_PASSWORD = "mfcpanjangumur";
 const COLLECTION = "films";
+const DEFAULT_DESC = 'Jadwal nonton bareng resmi MFC. Klik "Pilih kursi" untuk mengamankan tempat dudukmu.';
+const PREVIEW_PLACEHOLDER = 'https://placehold.co/400x600/f1f5f9/94a3b8?text=Preview';
 
-let movies = [], db = null, localMode = true, posterData = '';
+let movies = [], db = null, localMode = true, posterData = '', editingId = null;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = u => /^https?:\/\//i.test(u) ? esc(u) : '#';
 const $ = id => document.getElementById(id);
@@ -237,36 +249,70 @@ function refresh(){ sortMovies(); renderMovies(); renderOrgList(); }
 function renderMovies(){
   const q = $('search-input').value.toLowerCase().trim();
   const list = movies.filter(m=> m.title.toLowerCase().includes(q) || m.location.toLowerCase().includes(q));
-  $('count-text').textContent = movies.length ? `${list.length} film tersedia` : 'Belum ada film';
+
+  // Hitung hanya film yang benar-benar masih tersedia (belum SOLD OUT)
+  const availableCount = list.filter(m=>!m.soldOut).length;
+  const soldOutCount = list.length - availableCount;
+  $('count-text').textContent = movies.length
+    ? `${availableCount} film tersedia` + (soldOutCount ? ` • ${soldOutCount} sold out` : '')
+    : 'Belum ada film';
+
   $('empty-state').classList.toggle('hidden', list.length>0);
-  $('movies-grid').innerHTML = list.map(m=>`
-  <article class="group bg-white rounded-2xl border border-slate-200/75 overflow-hidden hover:shadow-lg hover:shadow-slate-200/50 hover:border-slate-300 transition-all duration-300 flex flex-col">
+  $('movies-grid').innerHTML = list.map(m=>{
+    const sold = !!m.soldOut;
+    return `
+  <article class="group bg-white rounded-2xl border border-slate-200/75 overflow-hidden ${sold ? '' : 'hover:shadow-lg hover:shadow-slate-200/50 hover:border-slate-300'} transition-all duration-300 flex flex-col">
     <div class="relative aspect-[2/3] bg-slate-100 overflow-hidden cursor-pointer" onclick="openModal('${esc(m.id)}')">
-      <img src="${safeUrl(m.poster)}" alt="${esc(m.title)}" onerror="this.src='https://placehold.co/400x600/f1f5f9/64748b?text=Poster'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+      <img src="${safeUrl(m.poster)}" alt="${esc(m.title)}" onerror="this.src='https://placehold.co/400x600/f1f5f9/64748b?text=Poster'" class="w-full h-full object-cover transition-transform duration-500 ${sold ? 'grayscale' : 'group-hover:scale-105'}">
+      ${sold ? `<div class="absolute inset-0 flex items-center justify-center bg-black/35">
+        <span class="px-3 py-1.5 rounded-lg bg-black/80 text-white text-[11px] sm:text-xs font-extrabold tracking-widest border border-white/30">SOLD OUT</span>
+      </div>` : ''}
     </div>
     <div class="p-3 sm:p-5 flex flex-col flex-grow justify-between">
       <div>
-        <h3 onclick="openModal('${esc(m.id)}')" class="font-display font-bold text-sm sm:text-base group-hover:text-blue-600 transition-colors line-clamp-2 cursor-pointer mb-2.5">${esc(m.title)}</h3>
+        <h3 onclick="openModal('${esc(m.id)}')" class="font-display font-bold text-sm sm:text-base ${sold ? 'text-slate-500' : 'group-hover:text-blue-600'} transition-colors line-clamp-2 cursor-pointer mb-2.5">${esc(m.title)}</h3>
         <div class="space-y-1.5 text-[11px] sm:text-xs text-slate-500 mb-3 sm:mb-5">
           <div class="flex items-center gap-2"><i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i><span class="truncate">${formatDate(m.date)}, ${esc(m.time)} WIB</span></div>
           <div class="flex items-center gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i><span class="truncate">${esc(m.location)}</span></div>
         </div>
       </div>
       <div class="pt-3 border-t border-slate-100 flex items-center gap-1.5 sm:gap-2">
-        <a href="${safeUrl(m.seatUrl)}" class="flex-1 py-2.5 px-3 bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5"><span>Pilih kursi</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
+        ${sold
+          ? `<span class="flex-1 py-2.5 px-3 bg-slate-200 text-slate-500 text-xs font-bold tracking-wider rounded-xl flex items-center justify-center cursor-not-allowed select-none">SOLD OUT</span>`
+          : `<a href="${safeUrl(m.seatUrl)}" class="flex-1 py-2.5 px-3 bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5"><span>Pilih kursi</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>`}
         <button onclick="openModal('${esc(m.id)}')" title="Detail" class="p-2 sm:p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors"><i data-lucide="info" class="w-4 h-4"></i></button>
       </div>
     </div>
-  </article>`).join('');
+  </article>`;
+  }).join('');
   lucide.createIcons();
 }
 
 function openModal(id){
   const m = movies.find(x=>x.id===id); if(!m) return;
-  $('m-poster').src = m.poster; $('m-title').textContent = m.title;
+  const sold = !!m.soldOut;
+  const poster = $('m-poster');
+  poster.src = m.poster;
+  poster.classList.toggle('grayscale', sold);
+  const overlay = $('m-soldout-overlay');
+  overlay.classList.toggle('hidden', !sold);
+  overlay.classList.toggle('flex', sold);
+  $('m-title').textContent = m.title;
   $('m-date').textContent = `${formatDate(m.date)}, pukul ${m.time} WIB`;
   $('m-loc').textContent = m.location;
-  $('m-desc').textContent = m.description; $('m-cta').href = safeUrl(m.seatUrl).replace(/&amp;/g,'&');
+  $('m-desc').textContent = m.description;
+
+  const cta = $('m-cta');
+  if(sold){
+    cta.removeAttribute('href');
+    cta.className = 'w-full py-2.5 px-4 bg-slate-200 text-slate-500 text-xs font-bold tracking-wider rounded-xl flex items-center justify-center gap-2 cursor-not-allowed select-none';
+    cta.innerHTML = '<span>SOLD OUT</span>';
+  } else {
+    cta.href = safeUrl(m.seatUrl).replace(/&amp;/g,'&');
+    cta.className = 'w-full py-2.5 px-4 bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-2';
+    cta.innerHTML = '<span>Pilih kursi</span><i data-lucide="arrow-up-right" class="w-4 h-4"></i>';
+    lucide.createIcons();
+  }
   $('detail-modal').classList.replace('hidden','flex');
 }
 function closeModal(){ $('detail-modal').classList.replace('flex','hidden'); }
@@ -314,20 +360,84 @@ function checkPassword(e){
 }
 $('lock-modal').addEventListener('click', e=>{ if(e.target.id==='lock-modal') closeLock(); });
 
-/* ===== Organizer ===== */
+/* ===== Organizer: daftar film ===== */
 function renderOrgList(){
-  $('badge').textContent = `${movies.length} film`;
-  $('org-list').innerHTML = movies.length ? movies.map(m=>`
-    <div class="bg-white p-3.5 rounded-xl border border-slate-200/80 flex items-center gap-3.5">
-      <img src="${safeUrl(m.poster)}" onerror="this.src='https://placehold.co/200x300/f1f5f9/64748b?text=Poster'" alt="" class="w-12 aspect-[2/3] object-cover rounded-lg bg-slate-100 shrink-0">
-      <div class="flex-grow min-w-0">
-        <h4 class="font-display font-bold text-sm truncate">${esc(m.title)}</h4>
-        <p class="text-[11px] text-slate-500 truncate mt-0.5">${formatDate(m.date)}, ${esc(m.time)}</p>
-        <p class="text-[11px] text-blue-600 truncate mt-0.5">${esc(m.seatUrl)}</p>
+  const soldTotal = movies.filter(m=>m.soldOut).length;
+  $('badge').textContent = `${movies.length} film` + (soldTotal ? ` • ${soldTotal} sold out` : '');
+  $('org-list').innerHTML = movies.length ? movies.map(m=>{
+    const sold = !!m.soldOut;
+    const editing = editingId === m.id;
+    return `
+    <div class="bg-white p-3.5 rounded-xl border ${editing ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200/80'}">
+      <div class="flex items-center gap-3.5">
+        <div class="relative w-12 shrink-0">
+          <img src="${safeUrl(m.poster)}" onerror="this.src='https://placehold.co/200x300/f1f5f9/64748b?text=Poster'" alt="" class="w-12 aspect-[2/3] object-cover rounded-lg bg-slate-100 ${sold ? 'grayscale' : ''}">
+        </div>
+        <div class="flex-grow min-w-0">
+          <div class="flex items-center gap-2">
+            <h4 class="font-display font-bold text-sm truncate">${esc(m.title)}</h4>
+            ${sold ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[9px] font-extrabold tracking-wider">SOLD OUT</span>' : ''}
+          </div>
+          <p class="text-[11px] text-slate-500 truncate mt-0.5">${formatDate(m.date)}, ${esc(m.time)}</p>
+          <p class="text-[11px] text-blue-600 truncate mt-0.5">${esc(m.seatUrl)}</p>
+        </div>
       </div>
-      <button onclick="deleteMovie('${esc(m.id)}')" title="Hapus" class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-    </div>`).join('') : '<p class="text-xs text-slate-400 text-center py-8">Belum ada film.</p>';
+      <div class="flex items-center gap-2 mt-3 pt-3 border-t border-slate-100">
+        <button onclick="startEdit('${esc(m.id)}')" class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium flex items-center gap-1.5 transition-colors"><i data-lucide="pencil" class="w-3.5 h-3.5"></i><span>Edit</span></button>
+        <button onclick="toggleSoldOut('${esc(m.id)}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${sold ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' : 'bg-slate-900 text-white hover:bg-red-600'}">
+          <i data-lucide="${sold ? 'rotate-ccw' : 'ban'}" class="w-3.5 h-3.5"></i><span>${sold ? 'Buka kembali' : 'Tandai SOLD OUT'}</span>
+        </button>
+        <button onclick="deleteMovie('${esc(m.id)}')" title="Hapus" class="ml-auto p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+      </div>
+    </div>`;
+  }).join('') : '<p class="text-xs text-slate-400 text-center py-8">Belum ada film.</p>';
   lucide.createIcons();
+}
+
+/* ===== Organizer: SOLD OUT ===== */
+async function toggleSoldOut(id){
+  const m = movies.find(x=>x.id===id); if(!m) return;
+  const next = !m.soldOut;
+  try{
+    if(localMode){ m.soldOut = next; saveLocal(); refresh(); }
+    else { await db.collection(COLLECTION).doc(id).update({ soldOut: next }); }
+    showToast(next ? `"${m.title}" ditandai SOLD OUT.` : `"${m.title}" dibuka kembali.`, 'info');
+  }catch(err){
+    console.error(err);
+    showToast('Gagal mengubah status. Cek aturan Firestore (izin update).','error');
+  }
+}
+
+/* ===== Organizer: edit film ===== */
+function setFormMode(isEdit){
+  $('form-title-text').textContent = isEdit ? 'Edit film' : 'Tambah film';
+  $('submit-label').textContent = isEdit ? 'Simpan perubahan' : 'Publikasikan film';
+  $('edit-banner').classList.toggle('hidden', !isEdit);
+}
+
+function startEdit(id){
+  const m = movies.find(x=>x.id===id); if(!m) return;
+  editingId = id; posterData = '';
+  $('f-title').value = m.title || '';
+  $('f-date').value = m.date || '';
+  $('f-time').value = m.time || '';
+  $('f-location').value = m.location || '';
+  $('f-seat').value = m.seatUrl || '';
+  $('f-desc').value = m.description === DEFAULT_DESC ? '' : (m.description || '');
+  $('f-url').value = /^https?:\/\//i.test(m.poster || '') ? m.poster : '';
+  $('f-file').value = '';
+  $('poster-preview').src = m.poster || PREVIEW_PLACEHOLDER;
+  setFormMode(true);
+  renderOrgList();
+  $('form-card').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function cancelEdit(){
+  editingId = null; posterData = '';
+  $('add-form').reset();
+  $('poster-preview').src = PREVIEW_PLACEHOLDER;
+  setFormMode(false);
+  renderOrgList();
 }
 
 function handleImage(e){
@@ -351,23 +461,35 @@ function handleUrl(v){ if(v.trim()){ posterData=''; $('poster-preview').src=v; }
 
 async function submitMovie(e){
   e.preventDefault();
-  const poster = posterData || $('f-url').value.trim();
+  const existing = editingId ? movies.find(x=>x.id===editingId) : null;
+  // Poster: file baru > URL baru > poster lama (saat edit)
+  const poster = posterData || $('f-url').value.trim() || (existing ? existing.poster : '');
   if(!poster){ showToast('Upload poster atau isi URL gambar dulu.','error'); return; }
-  const data = {
+
+  const base = {
     title: $('f-title').value.trim(), poster,
     date: $('f-date').value, time: $('f-time').value,
     location: $('f-location').value.trim(),
     seatUrl: $('f-seat').value.trim(),
-    description: $('f-desc').value.trim() || 'Jadwal nonton bareng resmi MFC. Klik "Pilih kursi" untuk mengamankan tempat dudukmu.',
-    createdAt: Date.now()
+    description: $('f-desc').value.trim() || DEFAULT_DESC
   };
+
   const btn = $('submit-btn'); btn.disabled = true; btn.classList.add('opacity-60');
   try{
-    if(localMode){ movies.push({id:'l-'+Date.now(),...data}); saveLocal(); refresh(); }
-    else { await db.collection(COLLECTION).add(data); }
-    $('add-form').reset(); posterData='';
-    $('poster-preview').src='https://placehold.co/400x600/f1f5f9/94a3b8?text=Preview';
-    showToast('Film berhasil dipublikasikan.');
+    if(editingId){
+      // Simpan perubahan (status SOLD OUT dan urutan film tidak ikut berubah)
+      if(localMode){ movies = movies.map(m=> m.id===editingId ? {...m, ...base} : m); saveLocal(); refresh(); }
+      else { await db.collection(COLLECTION).doc(editingId).update(base); }
+      showToast('Perubahan film disimpan.');
+      cancelEdit();
+    } else {
+      const data = { ...base, soldOut:false, createdAt: Date.now() };
+      if(localMode){ movies.push({id:'l-'+Date.now(),...data}); saveLocal(); refresh(); }
+      else { await db.collection(COLLECTION).add(data); }
+      $('add-form').reset(); posterData='';
+      $('poster-preview').src = PREVIEW_PLACEHOLDER;
+      showToast('Film berhasil dipublikasikan.');
+    }
   }catch(err){
     console.error(err);
     showToast('Gagal menyimpan. Cek aturan Firestore dan ukuran poster.','error');
@@ -380,6 +502,7 @@ async function deleteMovie(id){
   try{
     if(localMode){ movies = movies.filter(m=>m.id!==id); saveLocal(); refresh(); }
     else { await db.collection(COLLECTION).doc(id).delete(); }
+    if(editingId === id) cancelEdit();
     showToast('Film dihapus.','info');
   }catch(err){ console.error(err); showToast('Gagal menghapus film.','error'); }
 }
