@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MFC DIY — Jadwal Nonton Bareng</title>
-<link rel="icon" href="favicon.webp" type="image/webp">
+<link rel="icon" type="image/webp" href="favicon.webp?v=2">
+<link rel="apple-touch-icon" href="favicon.webp?v=2">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,12 +32,11 @@ tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],display:
 <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-slate-100">
   <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
     <a href="#" onclick="showCatalog();return false;" class="flex items-center gap-2.5">
-      <img src="logomfc.webp" alt="MFC" class="w-9 h-9 rounded-xl object-contain" onerror="this.outerHTML='<div class=\'w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xs font-bold\'>MFC</div>'">
-      <span class="font-display font-bold text-xl tracking-tight">MFC <span class="text-blue-600">DIY</span></span>
+      <img src="logomfc.webp" alt="MFC DIY" class="h-10 w-auto object-contain">
     </a>
     <div class="flex items-center gap-2">
       <button id="back-btn" onclick="showCatalog()" class="hidden px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 text-xs font-medium items-center gap-1.5">
-        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i><span>Kembali ke jadwal</span>
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Kembali ke jadwal</span><span class="sm:hidden">Kembali</span>
       </button>
       <button id="lock-btn" onclick="openLock()" title="Penyelenggara" class="p-2.5 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors">
         <i data-lucide="lock" class="w-4 h-4"></i>
@@ -65,7 +65,7 @@ tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],display:
       </div>
     </div>
 
-    <div id="movies-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8"></div>
+    <div id="movies-grid" class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6 lg:gap-8"></div>
 
     <div id="empty-state" class="hidden text-center py-20 px-4">
       <div class="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center mx-auto mb-4 text-slate-400"><i data-lucide="film" class="w-8 h-8"></i></div>
@@ -112,12 +112,8 @@ tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],display:
             <div><label class="block text-sm font-medium text-slate-700 mb-1.5">Jam mulai <span class="text-red-500">*</span></label>
               <input type="time" id="f-time" required class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"></div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div><label class="block text-sm font-medium text-slate-700 mb-1.5">Lokasi bioskop / studio <span class="text-red-500">*</span></label>
-              <input id="f-location" required placeholder="Studio 2 Empire XXI" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"></div>
-            <div><label class="block text-sm font-medium text-slate-700 mb-1.5">Harga tiket (Rp) <span class="text-red-500">*</span></label>
-              <input type="number" id="f-price" required min="0" step="1000" placeholder="55000" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"></div>
-          </div>
+          <div><label class="block text-sm font-medium text-slate-700 mb-1.5">Lokasi bioskop / studio <span class="text-red-500">*</span></label>
+            <input id="f-location" required placeholder="Studio 2 Empire XXI" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"></div>
           <div>
             <label class="block text-sm font-medium text-slate-700 mb-1.5">Tautan halaman pemilihan kursi <span class="text-red-500">*</span></label>
             <div class="relative">
@@ -151,7 +147,8 @@ tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],display:
   <div id="lock-card" class="bg-white rounded-2xl w-full max-w-xs p-6 shadow-xl border border-slate-100 text-center">
     <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto mb-4"><i data-lucide="lock" class="w-5 h-5"></i></div>
     <form onsubmit="checkPassword(event)">
-      <input id="lock-input" type="password" autocomplete="off" placeholder="Password" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600">
+      <div class="relative"><input id="lock-input" type="password" autocomplete="off" placeholder="Password" class="w-full px-10 py-2.5 border border-slate-200 rounded-xl text-sm text-center focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600">
+        <button type="button" id="pw-toggle" onclick="togglePw()" title="Lihat password" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700"><i data-lucide="eye" class="w-4 h-4"></i></button></div>
       <p id="lock-error" class="hidden text-xs text-red-600 mt-2">Password salah.</p>
       <div class="flex gap-2 mt-4">
         <button type="button" onclick="closeLock()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50">Batal</button>
@@ -173,7 +170,7 @@ tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],display:
           <div class="space-y-2 text-xs text-slate-600 mb-4">
             <div class="flex items-center gap-2"><i data-lucide="calendar" class="w-4 h-4 text-slate-400 shrink-0"></i><span id="m-date"></span></div>
             <div class="flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4 text-slate-400 shrink-0"></i><span id="m-loc"></span></div>
-            <div class="flex items-center gap-2"><i data-lucide="tag" class="w-4 h-4 text-slate-400 shrink-0"></i><span id="m-price" class="font-semibold text-slate-900"></span></div>
+            
           </div>
           <p id="m-desc" class="text-xs text-slate-500 leading-relaxed mb-5"></p>
         </div>
@@ -210,7 +207,7 @@ const safeUrl = u => /^https?:\/\//i.test(u) ? esc(u) : '#';
 const $ = id => document.getElementById(id);
 
 /* ===== Data ===== */
-function sortMovies(){ movies.sort((a,b)=> (a.date+a.time).localeCompare(b.date+b.time)); }
+function sortMovies(){ movies.sort((a,b)=> (b.createdAt||0)-(a.createdAt||0)); }
 
 function initData(){
   if(!firebaseConfig.apiKey.startsWith('ISI_')){
@@ -241,19 +238,18 @@ function renderMovies(){
   <article class="group bg-white rounded-2xl border border-slate-200/75 overflow-hidden hover:shadow-lg hover:shadow-slate-200/50 hover:border-slate-300 transition-all duration-300 flex flex-col">
     <div class="relative aspect-[2/3] bg-slate-100 overflow-hidden cursor-pointer" onclick="openModal('${esc(m.id)}')">
       <img src="${safeUrl(m.poster)}" alt="${esc(m.title)}" onerror="this.src='https://placehold.co/400x600/f1f5f9/64748b?text=Poster'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-      <span class="absolute bottom-3 right-3 px-3 py-1 rounded-xl text-xs font-bold bg-slate-900/90 text-white">${formatRupiah(m.price)}</span>
     </div>
-    <div class="p-5 flex flex-col flex-grow justify-between">
+    <div class="p-3 sm:p-5 flex flex-col flex-grow justify-between">
       <div>
-        <h3 onclick="openModal('${esc(m.id)}')" class="font-display font-bold text-base group-hover:text-blue-600 transition-colors line-clamp-2 cursor-pointer mb-2.5">${esc(m.title)}</h3>
-        <div class="space-y-1.5 text-xs text-slate-500 mb-5">
+        <h3 onclick="openModal('${esc(m.id)}')" class="font-display font-bold text-sm sm:text-base group-hover:text-blue-600 transition-colors line-clamp-2 cursor-pointer mb-2.5">${esc(m.title)}</h3>
+        <div class="space-y-1.5 text-[11px] sm:text-xs text-slate-500 mb-3 sm:mb-5">
           <div class="flex items-center gap-2"><i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i><span class="truncate">${formatDate(m.date)}, ${esc(m.time)} WIB</span></div>
           <div class="flex items-center gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i><span class="truncate">${esc(m.location)}</span></div>
         </div>
       </div>
-      <div class="pt-3 border-t border-slate-100 flex items-center gap-2">
+      <div class="pt-3 border-t border-slate-100 flex items-center gap-1.5 sm:gap-2">
         <a href="${safeUrl(m.seatUrl)}" class="flex-1 py-2.5 px-3 bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5"><span>Pilih kursi</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
-        <button onclick="openModal('${esc(m.id)}')" title="Detail" class="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors"><i data-lucide="info" class="w-4 h-4"></i></button>
+        <button onclick="openModal('${esc(m.id)}')" title="Detail" class="p-2 sm:p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors"><i data-lucide="info" class="w-4 h-4"></i></button>
       </div>
     </div>
   </article>`).join('');
@@ -264,7 +260,7 @@ function openModal(id){
   const m = movies.find(x=>x.id===id); if(!m) return;
   $('m-poster').src = m.poster; $('m-title').textContent = m.title;
   $('m-date').textContent = `${formatDate(m.date)}, pukul ${m.time} WIB`;
-  $('m-loc').textContent = m.location; $('m-price').textContent = formatRupiah(m.price);
+  $('m-loc').textContent = m.location;
   $('m-desc').textContent = m.description; $('m-cta').href = safeUrl(m.seatUrl).replace(/&amp;/g,'&');
   $('detail-modal').classList.replace('hidden','flex');
 }
@@ -274,16 +270,29 @@ $('detail-modal').addEventListener('click', e=>{ if(e.target.id==='detail-modal'
 /* ===== Gembok & navigasi ===== */
 function showCatalog(){
   $('view-organizer').classList.add('hidden'); $('view-catalog').classList.remove('hidden');
-  $('back-btn').classList.replace('flex','hidden'); $('lock-btn').classList.remove('hidden');
+  $('back-btn').classList.replace('flex','hidden'); updateLock();
 }
 function showOrganizer(){
   $('view-catalog').classList.add('hidden'); $('view-organizer').classList.remove('hidden');
-  $('back-btn').classList.replace('hidden','flex'); $('lock-btn').classList.add('hidden');
+  $('back-btn').classList.replace('hidden','flex'); updateLock();
   renderOrgList(); lucide.createIcons(); window.scrollTo(0,0);
 }
+function isOrg(){ try{ return sessionStorage.getItem('mfc_org')==='1'; }catch(_){ return false; } }
+function updateLock(){
+  $('lock-btn').className = 'p-2.5 rounded-xl transition-colors ' + (isOrg()
+    ? 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100'
+    : 'text-slate-400 hover:text-slate-900 hover:bg-slate-100');
+}
+function togglePw(){
+  const i=$('lock-input'), show = i.type==='password';
+  i.type = show ? 'text' : 'password';
+  $('pw-toggle').innerHTML = `<i data-lucide="${show?'eye-off':'eye'}" class="w-4 h-4"></i>`;
+  lucide.createIcons(); i.focus();
+}
 function openLock(){
-  if(sessionStorage.getItem('mfc_org')==='1'){ showOrganizer(); return; }
+  if(isOrg()){ showOrganizer(); return; }
   $('lock-input').value=''; $('lock-error').classList.add('hidden');
+  $('lock-input').type='password'; $('pw-toggle').innerHTML='<i data-lucide="eye" class="w-4 h-4"></i>'; lucide.createIcons();
   $('lock-modal').classList.replace('hidden','flex'); setTimeout(()=>$('lock-input').focus(),50);
 }
 function closeLock(){ $('lock-modal').classList.replace('flex','hidden'); }
@@ -291,7 +300,7 @@ function checkPassword(e){
   e.preventDefault();
   if($('lock-input').value === ORGANIZER_PASSWORD){
     try{ sessionStorage.setItem('mfc_org','1'); }catch(_){}
-    closeLock(); showOrganizer();
+    closeLock(); updateLock(); showOrganizer();
   } else {
     $('lock-error').classList.remove('hidden');
     const c=$('lock-card'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
@@ -343,7 +352,6 @@ async function submitMovie(e){
     title: $('f-title').value.trim(), poster,
     date: $('f-date').value, time: $('f-time').value,
     location: $('f-location').value.trim(),
-    price: parseInt($('f-price').value,10)||0,
     seatUrl: $('f-seat').value.trim(),
     description: $('f-desc').value.trim() || 'Jadwal nonton bareng resmi MFC. Klik "Pilih kursi" untuk mengamankan tempat dudukmu.',
     createdAt: Date.now()
@@ -372,7 +380,6 @@ async function deleteMovie(id){
 }
 
 /* ===== Helper ===== */
-function formatRupiah(n){ return n===0 ? 'Gratis' : 'Rp ' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
 function formatDate(s){
   if(!s) return '-';
   return new Date(s+'T00:00:00').toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
@@ -387,7 +394,7 @@ function showToast(msg,type='success'){
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeModal(); closeLock(); }});
 
-document.addEventListener('DOMContentLoaded',()=>{ initData(); lucide.createIcons(); });
+document.addEventListener('DOMContentLoaded',()=>{ initData(); updateLock(); lucide.createIcons(); });
 </script>
 </body>
 </html>
