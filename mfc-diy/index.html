@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MFC DIY — Jadwal Nonton Bareng</title>
+<title>MFC D.I.Yogyakarta</title>
 <link rel="icon" type="image/webp" href="favicon.webp?v=2">
 <link rel="apple-touch-icon" href="favicon.webp?v=2">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -83,7 +83,7 @@ tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],display:
   <section id="view-organizer" class="hidden py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
     <div class="mb-8 border-b border-slate-100 pb-6">
       <h2 class="font-display text-2xl sm:text-3xl font-bold">Panel Penyelenggara</h2>
-      <p class="text-slate-500 text-sm mt-1">Upload film baru, edit informasi film, dan tandai film yang sudah SOLD OUT.</p>
+      <p class="text-slate-500 text-sm mt-1">Upload film baru, edit informasi film, atur urutan tampilan, dan tandai film yang sudah SOLD OUT.</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -224,7 +224,14 @@ const safeUrl = u => /^https?:\/\//i.test(u) ? esc(u) : '#';
 const $ = id => document.getElementById(id);
 
 /* ===== Data ===== */
-function sortMovies(){ movies.sort((a,b)=> (b.createdAt||0)-(a.createdAt||0)); }
+function sortMovies(){
+  movies.sort((a,b)=>{
+    const ao = typeof a.order === 'number', bo = typeof b.order === 'number';
+    if(ao && bo && a.order !== b.order) return a.order - b.order;
+    if(ao !== bo) return ao ? -1 : 1;          // film yang sudah punya urutan lebih dulu
+    return (b.createdAt||0) - (a.createdAt||0); // sisanya: terbaru di atas
+  });
+}
 
 function initData(){
   if(!firebaseConfig.apiKey.startsWith('ISI_')){
@@ -364,12 +371,16 @@ $('lock-modal').addEventListener('click', e=>{ if(e.target.id==='lock-modal') cl
 function renderOrgList(){
   const soldTotal = movies.filter(m=>m.soldOut).length;
   $('badge').textContent = `${movies.length} film` + (soldTotal ? ` • ${soldTotal} sold out` : '');
-  $('org-list').innerHTML = movies.length ? movies.map(m=>{
+  $('org-list').innerHTML = movies.length ? movies.map((m,i)=>{
     const sold = !!m.soldOut;
     const editing = editingId === m.id;
     return `
     <div class="bg-white p-3.5 rounded-xl border ${editing ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200/80'}">
-      <div class="flex items-center gap-3.5">
+      <div class="flex items-center gap-3">
+        <div class="flex flex-col gap-1 shrink-0">
+          <button onclick="moveMovie('${esc(m.id)}',-1)" ${i===0 ? 'disabled' : ''} title="Naikkan posisi" class="p-1 rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
+          <button onclick="moveMovie('${esc(m.id)}',1)" ${i===movies.length-1 ? 'disabled' : ''} title="Turunkan posisi" class="p-1 rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+        </div>
         <div class="relative w-12 shrink-0">
           <img src="${safeUrl(m.poster)}" onerror="this.src='https://placehold.co/200x300/f1f5f9/64748b?text=Poster'" alt="" class="w-12 aspect-[2/3] object-cover rounded-lg bg-slate-100 ${sold ? 'grayscale' : ''}">
         </div>
@@ -392,6 +403,31 @@ function renderOrgList(){
     </div>`;
   }).join('') : '<p class="text-xs text-slate-400 text-center py-8">Belum ada film.</p>';
   lucide.createIcons();
+}
+
+/* ===== Organizer: urutan film ===== */
+let moving = false;
+async function moveMovie(id, dir){
+  if(moving) return;
+  const i = movies.findIndex(m=>m.id===id), j = i + dir;
+  if(i < 0 || j < 0 || j >= movies.length) return;
+  moving = true;
+  const arr = [...movies];
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  try{
+    if(localMode){
+      arr.forEach((m,k)=>{ m.order = k; });
+      saveLocal(); refresh();
+    } else {
+      const batch = db.batch();
+      arr.forEach((m,k)=>{ if(m.order !== k) batch.update(db.collection(COLLECTION).doc(m.id), { order: k }); });
+      await batch.commit();
+    }
+  }catch(err){
+    console.error(err);
+    showToast('Gagal mengubah urutan. Cek aturan Firestore (izin update).','error');
+  }
+  moving = false;
 }
 
 /* ===== Organizer: SOLD OUT ===== */
@@ -483,7 +519,7 @@ async function submitMovie(e){
       showToast('Perubahan film disimpan.');
       cancelEdit();
     } else {
-      const data = { ...base, soldOut:false, createdAt: Date.now() };
+      const data = { ...base, soldOut:false, createdAt: Date.now(), order: -Date.now() }; // film baru di posisi paling atas
       if(localMode){ movies.push({id:'l-'+Date.now(),...data}); saveLocal(); refresh(); }
       else { await db.collection(COLLECTION).add(data); }
       $('add-form').reset(); posterData='';
